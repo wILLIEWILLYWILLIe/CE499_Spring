@@ -1,0 +1,73 @@
+\section{Architectural Trade-off Analysis}
+\label{sec:comparison}
+
+To contextualize our design decisions, we drew foundational inspiration and comparative metrics from the baseline SystemVerilog NPU architecture designed by Wei-In Lai \cite{weinnpu} for similar MNIST tasks. We summarize the architectural differences in Table \ref{tab:arch_comparison} and enumerate the distinct trade-offs below.
+
+\begin{table*}[t]
+\centering
+\caption{Architectural comparison between the baseline and the proposed NPU.}
+\label{tab:arch_comparison}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.22\textwidth}
+                              >{\centering\arraybackslash}X
+                              >{\centering\arraybackslash}X}
+\toprule
+\textbf{Feature} & \textbf{Wei-In's NPU (Baseline)} & \textbf{Our Proposed NPU} \\
+\midrule
+Network Topology   & $784 \rightarrow 30 \rightarrow 30 \rightarrow 10$ 
+                   & $784 \rightarrow 32 \rightarrow 16 \rightarrow 16 \rightarrow 10$ \\
+
+Datapath Precision & 16-bit (Q1.15) 
+                   & 64-bit accumulator \\
+
+Overflow Handling  & Saturating addition logic 
+                   & Native resolution (no extra logic) \\
+
+Activation Function& Sigmoid (ROM LUT) 
+                   & ReLU (multiplexer) \\
+
+Core Area          & $\sim 358{,}800~\mu\text{m}^2$ 
+                   & $654{,}006~\mu\text{m}^2$ \\
+
+Max Frequency      & $\sim 238~\text{MHz}$ 
+                   & $\sim 127.8~\text{MHz}$ \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Trade-off Enumeration}
+
+\subsection{Trade-off Enumeration}
+\begin{enumerate}
+    \item \textbf{Model Capacity vs. Physical Area:} Our NPU deliberately trades silicon area for learning capacity. By expanding the network parameters and deploying 32 parallel MAC lanes, our design achieves high accuracy ($\sim$97.5\%) on complex non-linear features, resulting in a larger footprint (654,006 $\mu m^2$). Conversely, the baseline's narrow 30-neuron hidden layers restrict its theoretical capacity but benefit from a noticeably smaller physical gate count ($\sim$358,800 $\mu m^2$).
+    
+    \item \textbf{Accumulation and Saturation:} The baseline relies on a strict 16-bit datapath. To prevent overflow during MAC operations, it relies on complex, latency-inducing saturating addition logic. Our design circumvents this fundamentally by physically widening the accumulator bounds to 64-bits midway through the datapath, seamlessly scaling the data down only after the layer calculation is complete.
+    
+    \item \textbf{Activation Implementations (ReLU vs. Sigmoid):} The baseline utilizes the Sigmoid activation function, mandating the synthesis of massive Read-Only Memory (ROM) Look-Up Tables (LUTs) to approximate exponential math. Our strategic shift to the ReLU activation replaces these expensive LUTs with zero-latency digital multiplexers, vastly streamlining the specific combinational paths.
+\end{enumerate}
+
+Ultimately, while the baseline architecture is elegantly suited for severely power-and-area-starved micro-controllers, our NPU structure represents a scalable, higher-capacity edge accelerator capable of robust inference.
+
+\subsection{Efficiency Analysis and Throughput}
+\label{sec:efficiency}
+
+To evaluate the real-world performance of the 4-layer NPU, we quantified its throughput and energy efficiency using post-routing physical metrics. With a maximum operating frequency of 127.8 MHz and a total latency of 1739 cycles per inference, the NPU achieves the Inference per second (IPS) of :
+
+\begin{equation}
+IPS = \frac{127.8\ MHz}{1739\ cycles} \approx 73,491\ \text{inf/s}
+\end{equation}
+
+Considering the network topology ($784 \to 32 \to 16 \to 16 \to 10$), the total number of Multiply-Accumulate (MAC) operations per inference is 26,016. Defining one MAC as two operations, the peak throughput is:
+
+\begin{equation}
+\text{Throughput} = 73,491 \times (26,016 \times 2) \approx 3.82\ \text{GOPS}
+\end{equation}
+
+Given the total post-route power dissipation of 68.34 mW, the energy efficiency of the core is:
+
+\begin{equation}
+\text{Efficiency} = \frac{3.82\ \text{GOPS}}{0.06834\ \text{W}} \approx 55.95\ \text{GOPS/W}
+\end{equation}
+
+This efficiency metric ($\approx$. 0.056 TOPS/W) highlights the advantage of our hardwired spatial architecture[cite: 359], which significantly minimizes data movement and control overhead compared to traditional temporal computing models.

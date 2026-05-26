@@ -1,0 +1,54 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+
+\usepackage[pdftex]{graphicx}
+\usepackage{cite}
+\usepackage{fixltx2e}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage[encapsulated]{CJK}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+
+\hyphenation{op-tical net-works semi-conduc-tor}
+
+\begin{document}
+
+\title{4-Layer Neural Processing Unit 
+ASIC Design\\
+\large Logic Synthesis to Physical Routing on Nangate 45nm}
+
+\author{
+Willie Liao\\
+ID: GEL8580\\
+Supervisor: Prof.~Jie~Gu\\
+Department of Electrical and Computer Engineering, Northwestern University
+}
+
+\markboth{Northwestern University --- CE499 Project Report, Winter 2026}{}
+
+\IEEEtitleabstractindextext{
+\begin{abstract}
+This report presents the complete ASIC implementation flow of a hardware-efficient 4-layer neural processing unit (NPU) in the Nangate 45\,nm technology. The design was synthesized, placed, clock-tree optimized, and routed to a DRC-clean layout while maintaining functional correctness on the MNIST workload. Key architectural trade-offs, including wide datapath accumulation, simplified ReLU-based activation, and congestion-aware physical design decisions, are discussed. The final implementation achieves a maximum operating frequency of approximately 113.8\,MHz with a total power consumption of 69.27\,mW.
+\end{abstract}
+}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\input{tex/1_intro}
+\input{tex/2_architecture}
+\input{tex/3_verification}
+\input{tex/4_synthesis}
+\input{tex/5_physical_design}
+\input{tex/6_comparison}
+\input{tex/7_conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{bib}
+
+\end{document}
+
+ 

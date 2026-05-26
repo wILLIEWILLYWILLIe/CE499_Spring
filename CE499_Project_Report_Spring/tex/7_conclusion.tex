@@ -1,0 +1,17 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+This project guided a 4-layer deep neural network from a high-level Python model to a fully verified GDSII layout in the Nangate 45\,nm process. By adopting 64-bit datapaths, replacing sigmoid with ReLU, and leveraging constant propagation during logic synthesis, the final design achieved an estimated operating frequency of 127.8\,MHz with a total power consumption of 68.34\,mW. In addition, the routing congestion associated with the dense MLP structure was addressed through floorplan utilization control and routing-layer optimization, resulting in a final layout with zero DRC violations.
+
+In conclusion, while GPUs are widely used because of their flexibility, they are not always ideal for edge deployment due to memory bandwidth demands and instruction overhead. In contrast, this work adopts a hardwired spatial-computing architecture specialized for a fixed network and workload. Although this approach reduces programmability, it simplifies execution and lowers memory movement. The result is a complete ASIC implementation that demonstrates the trade-off between flexibility and efficiency for MNIST inference.
+
+For future work, the parameterized SystemVerilog framework developed in this project can be extended beyond a fixed 4-layer NPU into a more general neural network accelerator. A key next step is to redesign the memory architecture so that model weights are no longer statically embedded in the datapath, but instead loaded from SRAM through a dedicated memory interface and buffering scheme. This would make the design more scalable and better suited for larger modern models. In addition, detailed Voltus IR-drop analysis should be performed to evaluate power-grid robustness under both parallel MAC activity and memory-access workloads.
+
+
+
+
+\subsection{Source Code Availability}
+% The complete project source code, including all RTL, testbenches, synthesis scripts, and APR scripts, is available for review at the following locations:
+\begin{itemize}
+    \item \textbf{Linux Server:}  \texttt{/home/gel8580/NN\_IC\_final\_project}
+    \item \textbf{GitHub:} \\ \url{https://github.com/wILLIEWILLYWILLIe/NN_IC_final_project}
+\end{itemize}
