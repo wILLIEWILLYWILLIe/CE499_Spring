@@ -1,0 +1,23 @@
+.cadence/
+.tmp_gel8580/
+/logs_gel8580/*
+
+*/.rs_gel8580*
+*/genus.cmd*
+*/genus.log*
+
+# Cadence log junk
+XLComplianceLogs/
+casLog
+cdsLibEditor.log
+*.log
+libManager.log*
+panic.log.*
+
+# Cadence lock / backup files
+*cdslck*
+*.oa-
+
+# ADE simulation run results (regenerable)
+*/maestro/results/
+*/maestro/history/
