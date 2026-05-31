@@ -1,0 +1,73 @@
+\subsection{Charge Pump} \label{ssec:cp}
+
+The charge pump (CP) converts the digital \texttt{up}/\texttt{dn} pulses from the PFD into matched source and sink currents that deposit charge onto the loop-filter capacitor. Its transfer characteristic is what makes the linear small-signal model of Section~\ref{sec:theory} valid: pump current $I_p$ multiplied by the duty cycle of the phase-error pulse averages to a current proportional to the phase error itself.
+
+\subsubsection{Topology}
+
+A simple single-ended charge pump was used, consisting of two current-mirror branches that are switched by the PFD outputs:
+
+\begin{itemize}
+    \item a PMOS current source from $V_{DD}$, gated by an inverted
+    \texttt{up} so that \texttt{up}\,$=\!1$ injects current into
+    $v_c$;
+    \item an NMOS current sink to ground, gated directly by
+    \texttt{dn} so that \texttt{dn}\,$=\!1$ pulls current out of
+    $v_c$;
+    \item identical PMOS and NMOS reference legs forming a single
+    diode-connected mirror reference for each polarity.
+\end{itemize}
+
+Switching the gate of the mirror's output device (rather than the drain) keeps the mirror-reference branch always biased and avoids the long settling delay that would otherwise dominate the response. The complete charge-pump schematic is shown in Fig.~\ref{fig:cp_schematic}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{Fig/chargepump_schematic.png}
+\caption{Charge-pump schematic. The PMOS branch (top) sources $I_p$ into $v_c$ when \texttt{up} is asserted; the NMOS branch (bottom) sinks the same current when \texttt{dn} is asserted. The bias-current reference is set by a non-silicided poly resistor ($R_{\text{bias}}$) feeding diode-connected mirror references rather than by an ideal current source---a choice motivated in the following subsection.}
+\label{fig:cp_schematic}
+\end{figure}
+
+\subsubsection{Bias: Why a Resistor, Not an Ideal Current Source}
+
+In behavioral schematic capture it is common to set the reference current of the mirror with an ideal current source (\texttt{idc} from Cadence \texttt{analogLib}). This works for schematic simulation but breaks two downstream flows:
+
+\begin{enumerate}
+    \item The ideal source has no \texttt{layout} view and cannot be
+    placed in a custom layout; \texttt{Generate from Source} in
+    Virtuoso Layout XL fails with an unbound-instance error.
+    \item It has no associated PSP/BSIM model and cannot be matched
+    in process corners.
+\end{enumerate}
+
+The remedy used here is to replace \texttt{idc} with a real poly resistor from the \texttt{gpdk045} PDK. Critically, the \emph{type} of resistor matters: the silicided \texttt{ressppoly} (P\textsuperscript{+} poly with salicide) has a sheet resistivity of only $\sim\!15\,\Omega/\square$ and is intended for low-impedance interconnect, while the \emph{non-silicided} variant \texttt{resnsppoly} provides $\sim\!600\,\Omega/\square$ and is the correct choice for k$\Omega$-range bias networks.
+
+The reference current is set by
+
+\begin{equation}
+    I_{\text{ref}} \;\approx\; \frac{V_{DD} - V_{GS,n}}{R_{\text{bias}}}.
+    \label{eq:cp_iref}
+\end{equation}
+
+With $V_{DD}\!=\!1.1$\,V and an estimated NMOS gate--source voltage $V_{GS,n}\!\approx\!0.65$\,V (the value required to support $\sim\!100$\,$\mu$A through a $W\!=\!500$\,nm, $L\!=\!4\,\mu$m \texttt{resnsppoly} segment), Eq.~(\ref{eq:cp_iref}) gives a target $R_{\text{bias}}$ on the order of $4.5$\,k$\Omega$. The instantiated resistor reports a calculated value of $\sim\!5.2$\,k$\Omega$ once contact and end-resistance corrections are included, yielding an effective $I_{\text{ref}}\!\approx\!87\,\mu$A. This is close enough to the design target $I_p\!=\!100\,\mu$A; the small offset is absorbed by the loop and only re-scales the effective $K_{\text{VCO}}I_p$ product in Eqs.~(\ref{eq:wn}--\ref{eq:zeta}) by a few percent.
+
+\subsubsection{Headroom Considerations at 1.1\,V}
+
+An alternative bias topology---stacking a diode-connected PMOS above a diode-connected NMOS to set both mirror references from a single bias chain---was considered and rejected. Each diode-connected transistor in \texttt{gpdk045} consumes $|V_{GS}|\!\approx\!0.5$--$0.6$\,V; two of them stacked between $V_{DD}\!=\!1.1$\,V and ground leave essentially no overdrive margin. The resistor-based bias avoids the stack entirely and is robust to threshold spread.
+
+\subsubsection{Functional Verification}
+
+Figure~\ref{fig:pfd_cp_wave} shows the PFD and charge pump connected back-to-back, with a 1\,pF dummy capacitor at the charge-pump output emulating the loop-filter load. For this particular run the feedback (\texttt{v\_div}) clock is deliberately driven ahead of the reference (\texttt{v\_ref}), so the PFD interprets the loop as ``running fast'' and asserts a wide \texttt{dn} pulse on every reference cycle while \texttt{up} collapses to the narrow reset glitch described in Section~\ref{ssec:pfd}. The wide \texttt{dn} pulse turns on the NMOS sink branch of the charge pump, and the output voltage $v_c$ ramps \emph{downward} in a clean staircase---one packet of charge per cycle---confirming that
+
+\begin{itemize}
+    \item the PFD correctly distinguishes phase polarity (\texttt{dn} wide $\Leftrightarrow$ feedback leads),
+    \item the NMOS sink path of the charge pump conducts the expected $\sim\!I_p$ current when gated by \texttt{dn},
+    \item the output integrates linearly over each pulse---validating the linear small-signal model assumed in Section~\ref{sec:theory}.
+\end{itemize}
+
+Reversing the lead-lag relationship (reference ahead of feedback) inverts the asymmetry: \texttt{up} becomes wide, \texttt{dn} narrows to the reset glitch, and $v_c$ ramps upward instead. Both polarities were verified; only the \texttt{dn}-dominant case is shown here for compactness.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{Fig/chargepump_tb_waveform.png}
+\caption{PFD + charge pump back-to-back testbench. The feedback clock \texttt{v\_div} (magenta) leads the reference \texttt{v\_ref} (green); the PFD therefore asserts a wide \texttt{dn} (purple) pulse while \texttt{up} (cyan) collapses to a narrow reset glitch. The charge-pump output node $v_c$ ramps downward in discrete charge packets, one per reference cycle---the expected behaviour of a switched current sink driving an integrator capacitor.}
+\label{fig:pfd_cp_wave}
+\end{figure}

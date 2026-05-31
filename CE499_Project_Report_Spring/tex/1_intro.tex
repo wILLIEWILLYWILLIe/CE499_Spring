@@ -1,15 +1,57 @@
-\section{Introduction}
-\label{sec:introduction}
+\section{Introduction} \label{sec:introduction}
 
-The deployment of Artificial Intelligence algorithms on resource-constrained edge devices has become a critical area of research. While cloud-based AI solutions offer virtually unlimited computational power, they suffer from high latency, privacy concerns, and a strong dependency on network availability. To overcome these limitations, Edge AI—bringing the computation directly to the sensory node—has emerged as a compelling alternative. However, modern Deep Neural Networks are notoriously compute- and memory-intensive, making them difficult to deploy on general-purpose edge microcontrollers. 
+Phase-locked loops (PLLs) are the silent workhorses of modern integrated circuits: they generate the high-frequency clocks that drive microprocessors, recover data in serial links, and synthesize carrier frequencies in wireless transceivers. A typical system-on-chip must multiply a low-cost crystal reference at tens of MHz up to GHz-range on-chip clocks, and the PLL is the standard mixed-signal feedback structure used for that task.
 
-This project aims to address these challenges by designing a highly optimized, fully synthesized, and routed 4-layer Neural Processing Unit (NPU) Application-Specific Integrated Circuit (ASIC). Targeted for the Nangate 45nm technology node, this NPU is specifically designed to perform hardware-accelerated inference for the MNIST handwritten digit dataset. 
+This project documents the design of a charge-pump PLL in the Cadence \texttt{gpdk045} 45\,nm CMOS process with the \texttt{gsclib045} standard-cell library for the digital sub-blocks. A 100\,MHz reference is multiplied by 48 to produce a 4.8\,GHz output. The design is verified at the schematic level under nominal-corner conditions; the phase-frequency detector is additionally synthesized and laid out as a representative digital-backend example.
 
-Our core objective was not just to build a functional RTL model, but to push the design through a rigorous, industry-standard digital backend flow. We focus extensively on the physical realization of the chip, battling and overcoming severe routing congestion challenges inherent to dense, fully-connected neural network topologies. By architecting a scalable MAC (Multiply-Accumulate) array with a wide, robust datapath, we completely eliminated the need for complex arithmetic saturation logic while maintaining over 97.5\% accuracy. 
+\subsection{Why a Charge-Pump PLL}
 
-The successful completion of this project demonstrates a complete ASIC design cycle. Highlights of our final implementation include 100\% layer activation verification coverage, an estimated maximum operating frequency of 127.8 MHz, and a final routed layout with zero Design Rule Check (DRC) violations, proving it is fully ready for tape-out.
+A PLL can be implemented as a continuous-time analog feedback loop, an all-digital control loop, or a hybrid charge-pump loop driving an analog loop filter. The charge-pump architecture, introduced by Gardner~\cite{gardner1980charge} and now a standard topic in CMOS design texts~\cite{razavi2017analog,best2018pll}, dominates integer-N frequency synthesis because:
 
-\subsection{Architectural Motivation: GPU vs. Dedicated ASIC}
-General Purpose Graphics Processing Units (GPUs) are the standard for AI workloads due to their immense flexibility. However, GPUs rely on \textit{temporal computing}—they feature a shared pool of MAC units and must continuously fetch weights and activations from external memory to feed these units. This creates a severe Von Neumann bottleneck, requiring complex instruction decoding, memory scheduling, and massive memory bandwidth. 
+\begin{itemize}
+    \item the phase-frequency detector (PFD) provides both phase and
+    frequency error signals, enabling rapid acquisition from arbitrary
+    initial conditions;
+    \item the charge pump drives a passive loop filter directly, so a
+    well-understood second-order linear model (after small-signal
+    linearization) yields closed-form design equations for the
+    filter components;
+    \item the steady-state phase error is theoretically zero,
+    independent of the divider ratio;
+    \item the loop combines the noise properties of an analog
+    oscillator with the robust digital interface of the PFD, making it
+    well-suited to mixed-signal CMOS technologies.
+\end{itemize}
 
-Conversely, our ASIC adopts a \textit{spatial computing} approach. By physically unrolling the 4-layer topology directly into hardwired SystemVerilog logic, data flows seamlessly from layer to layer without requiring instruction decoding or intermediate memory fetching. While this sacrifices the flexibility to run varying model sizes, it drastically lowers the architectural design difficulty and directly addresses the high-latency memory accesses that plague traditional edge accelerators.
+The drawbacks---reference spurs and sensitivity of $K_{\text{VCO}}$ to process variation---are accepted in this work and revisited in the future-work discussion.
+
+\subsection{Project Goals and Scope}
+
+The objectives of this project are:
+
+\begin{enumerate}
+    \item Design each PLL sub-block (PFD, charge pump, loop filter,
+    VCO, divider) at the transistor or gate level in the 45\,nm
+    library, exposing the design trade-offs and tuning choices
+    explicitly.
+    \item Derive the loop-filter component values from a small-signal
+    linear model of the loop and verify that the closed-loop system
+    acquires lock at the target 4.8\,GHz output.
+    \item Characterize the locked PLL by measuring lock time, the
+    overshoot of the control voltage, and the steady-state operating
+    point.
+    \item Drive the digital phase-frequency detector through Cadence
+    Genus synthesis and complete its layout, illustrating how a
+    standard-cell block can coexist with the analog blocks in the
+    same custom library.
+\end{enumerate}
+
+Full layout of the analog sub-blocks (charge pump, VCO, divider) and post-layout extraction are outside the scope of this report and are identified as future work.
+
+\subsection{Design Environment}
+
+Schematic capture, simulation, and layout were done in Cadence Virtuoso 23.1 with Spectre; logic synthesis of the PFD used Cadence Genus against \texttt{gsclib045\_all\_v4.8} at the slow 1.0\,V corner. Transistor models and passive cells come from the \texttt{gpdk045\_v\_6\_0} PDK. All simulations are at the typical corner with $V_{DD}\!=\!1.1$\,V.
+
+\subsection{Report Organization}
+
+The remainder of this report is organized as follows. Section~\ref{sec:theory} develops the linear small-signal model and the loop-filter design equations. Section~\ref{sec:blocks} walks through each sub-block, emphasizing the design choices that were iterated. Section~\ref{sec:integration} assembles the closed loop and discusses acquisition; Section~\ref{sec:results} reports lock time and steady-state metrics and documents a measurement pitfall. Section~\ref{sec:layout} covers PFD synthesis and layout, and Section~\ref{sec:conclusion} concludes.

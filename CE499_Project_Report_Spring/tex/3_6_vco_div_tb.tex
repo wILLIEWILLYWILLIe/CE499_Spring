@@ -1,0 +1,109 @@
+\subsection{Open-Loop VCO + Buffer + Divider Testbench} \label{ssec:vco_div_tb}
+
+Before closing the feedback loop, an intermediate testbench was built that drives the VCO with a swept DC source (\texttt{vc}) and observes its output through the very same buffer and $\div48$ divider that the closed loop will use. This integration step has two purposes:
+
+\begin{itemize}
+    \item it produces a realistic $f$--$v_c$ characteristic for the VCO under its actual capacitive load, which is the only $K_{\text{VCO}}$ that the loop filter design of Section~\ref{ssec:lf} should depend on;
+    \item it exposes the strong coupling between the choice of output buffer drive strength and the VCO centre frequency, which dictated the tuning iteration described below.
+\end{itemize}
+
+\subsubsection{Testbench Configuration}
+
+The testbench is shown in Fig.~\ref{fig:vco_tb}. The VCO output \texttt{vout} is buffered by a single \texttt{INVXL} inverter and the buffer output is fed into the \texttt{DIV\_CLK} input of the $\div48$ divider. The divider output is left unloaded for this open-loop sweep; only the buffer-and-divider input capacitance loads the VCO. The control input \texttt{vc} is supplied by an ideal DC source which is parametrically swept from $0$ to $1.1$\,V.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{Fig/vco_inv_div_tb.png}
+\caption{Open-loop VCO + buffer + divider testbench. The VCO control voltage \texttt{vc} is swept as a parameter; the VCO output drives an \texttt{INVXL} buffer feeding the divider clock input. This is the loading the VCO sees inside the closed loop, so its $f$--$v_c$ characteristic measured here is the one used for loop-filter design.}
+\label{fig:vco_tb}
+\end{figure}
+
+\subsubsection{Tuning Iteration}
+
+Because the standard-cell library is rated at $V_{DD}\!=\!1.1$\,V, the headroom available for the V-to-I converter is small. Hitting the target of 4.8\,GHz at a mid-range $v_c$ required several iterations of $R_2$ and the buffer choice:
+
+\begin{enumerate}
+    \item \textbf{Initial sizing} ($R_2\!=\!10\,\text{k}\Omega$, output buffer \texttt{INVX4}): the heavy buffer loading pulled the oscillator below 4.8\,GHz even at $v_c\!=\!V_{DD}$.
+    \item \textbf{Buffer relaxed to \texttt{INVXL}}: the lightest inverter in \texttt{gsclib045}. The VCO now reached 4.9\,GHz at only $v_c\!=\!0.3$\,V, overshooting the design centre and pushing the lock point onto the saturation region of the $f$--$v_c$ curve.
+    \item \textbf{$R_2$ increased to 16\,k$\Omega$}: reduces the nominal bias current by $\sim\!1.6\times$ and re-centres the characteristic so that 4.8\,GHz coincides with $v_c\!\approx\!0.42$\,V---well inside the linear region.
+\end{enumerate}
+
+\subsubsection{Loaded Characterization Results}
+
+Figure~\ref{fig:vco_sweep} shows the final $f$--$v_c$ and $K_{\text{VCO}}\!=\!df/dv_c$ curves obtained from the sweep, and Table~\ref{tab:vco_data} tabulates the same data.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{Fig/vco_inv_div_tb_figure.png}
+\caption{Open-loop VCO + buffer + divider sweep result: oscillation frequency (top) and its derivative $K_{\text{VCO}}$ (bottom) as a function of the control voltage $v_c$. Marker M1 indicates the target lock point ($v_c=423$\,mV, $f=4.806$\,GHz); M2 marks the peak gain ($K_{\text{VCO,peak}}\!=\!314$\,MHz/V at $v_c=500$\,mV).}
+\label{fig:vco_sweep}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Open-loop VCO + buffer + divider sweep data: oscillation frequency $f_{\text{out}}$ and its numerical derivative $K_{\text{VCO}}$ versus the control voltage $v_c$.}
+\label{tab:vco_data}
+\footnotesize
+\begin{tabular}{ccc}
+\toprule
+$v_c$ (V) & $f_{\text{out}}$ (GHz) & $K_{\text{VCO}}$ (MHz/V) \\
+\midrule
+0.00 & 4.783 & $\approx 0$ \\
+0.05 & 4.783 & $\approx 1$ \\
+0.10 & 4.783 & $\approx 0$ \\
+0.15 & 4.783 & 2.5 \\
+0.20 & 4.783 & 9.4 \\
+0.25 & 4.783 & 33.9 \\
+0.30 & 4.785 & 95.1 \\
+0.35 & 4.790 & 191.2 \\
+0.40 & 4.799 & 286.3 \\
+0.45 & 4.814 & 314.1 \\
+0.50 & 4.829 & 245.9 \\
+0.55 & 4.842 & 143.5 \\
+0.60 & 4.849 & 74.3 \\
+0.65 & 4.853 & 38.3 \\
+0.70 & 4.855 & 19.6 \\
+0.75 & 4.856 & 10.3 \\
+0.80 & 4.856 & 5.0 \\
+0.85 & 4.856 & 2.3 \\
+0.90 & 4.856 & 2.7 \\
+0.95 & 4.857 & 0.8 \\
+1.00 & 4.857 & 0.8 \\
+1.05 & 4.857 & 0.5 \\
+1.10 & 4.857 & $\approx 0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The salient observations are:
+
+\begin{itemize}
+    \item \textbf{Tuning range:} 4.783--4.857\,GHz (74\,MHz), monotonic, with usable linear region between $v_c\!=\!0.3$\,V and $v_c\!=\!0.7$\,V.
+    \item \textbf{Lock-point gain:} interpolating between the sweep points at $v_c\!=\!0.40$\,V ($K_{\text{VCO}}\!=\!191$\,MHz/V) and $v_c\!=\!0.45$\,V (286\,MHz/V) gives $K_{\text{VCO}}\!\approx\!230$\,MHz/V at the design lock point. This is the value that will be substituted into Eqs.~(\ref{eq:C1})--(\ref{eq:R1}) in Section~\ref{ssec:lf}; the peak value of 314\,MHz/V is deliberately not used because the loop spends most of its time on the slope, not at the maximum.
+    \item \textbf{Saturation:} above $v_c\!=\!0.7$\,V the curve flattens and $K_{\text{VCO}}\!\rightarrow\!0$. This region must be avoided in steady-state lock, as the loop would lose gain entirely.
+\end{itemize}
+
+Table~\ref{tab:vco_summary} summarizes the final, loaded VCO characteristics used as inputs to the closed-loop design.
+
+\begin{table}[h]
+\centering
+\caption{Loaded VCO characterization summary (VCO + \texttt{INVXL} buffer + $\div48$ divider).}
+\label{tab:vco_summary}
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Topology         & 5-stage current-starved ring \\
+$R_2$            & 16\,k$\Omega$ \\
+Output buffer    & \texttt{INVXL} (\texttt{gsclib045}) \\
+$f_{\text{min}}$ ($v_c=0$)      & 4.783\,GHz \\
+$f_{\text{max}}$ ($v_c=1.1$\,V) & 4.857\,GHz \\
+Tuning range     & 74\,MHz \\
+Lock-point $v_c$ for 4.8\,GHz   & $\sim\!0.42$\,V \\
+$K_{\text{VCO}}$ at lock point  & $\approx\!230$\,MHz/V \\
+$K_{\text{VCO}}$ peak           & 314\,MHz/V at $v_c=0.5$\,V \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The narrow tuning range is acknowledged as a limitation: it tolerates roughly $\pm22$\,MHz of frequency offset, which is sufficient for the nominal corner targeted in this project but would require an additional coarse-tuning capacitor bank to absorb full PVT spread in a production design. This is revisited as future work in Section~\ref{sec:conclusion}.

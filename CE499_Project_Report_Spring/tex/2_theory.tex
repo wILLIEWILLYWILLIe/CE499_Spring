@@ -1,0 +1,85 @@
+\section{PLL Theory and System Design} \label{sec:theory}
+
+A charge-pump Phase-Locked Loop (CP-PLL) is a non-linear, sampled feedback system. For loop-filter design, however, the small-signal linear model proposed by Gardner~\cite{gardner1980charge} captures the dynamics with sufficient accuracy and yields closed-form expressions for the component values. This section first develops that linear model, derives the design equations used in this work, and then explains the role of every loop parameter.
+
+\subsection{Linear Model of the CP-PLL}
+
+Around a locked operating point, each block can be modeled by a small-signal gain or transfer function. The derivation below follows the standard Gardner formulation~\cite{gardner1980charge} with non-idealities and the second-order filter pole as later analyzed by Hanumolu \emph{et al.}~\cite{hanumolu2004cppll}; the same linearized model is used in modern textbooks~\cite{razavi2017analog}.
+
+\begin{itemize}
+    \item \textbf{Phase detector + charge pump:} produces a net current
+    proportional to the phase error $\phi_e$, with gain
+    $I_p/(2\pi)$ [A/rad].
+    \item \textbf{Loop filter:} a passive impedance $Z(s)$ converting
+    pump current into VCO control voltage $v_c$.
+    \item \textbf{VCO:} a frequency-controlled oscillator with gain
+    $K_{\text{VCO}}$ [rad/s/V]. As an integrator in the phase domain
+    its transfer function is $K_{\text{VCO}}/s$.
+    \item \textbf{Divider:} feedback by $1/N$.
+\end{itemize}
+
+The open-loop transfer function from reference phase to feedback phase becomes:
+
+\begin{equation}
+    G(s) \;=\; \frac{I_p}{2\pi}\,Z(s)\,\frac{K_{\text{VCO}}}{s}\,\frac{1}{N}.
+    \label{eq:openloop}
+\end{equation}
+
+\subsection{Passive Lead-Lag Loop Filter}
+
+The chosen filter is the standard second-order passive lead-lag network: a series $R_1$--$C_1$ branch in parallel with a shunt capacitor $C_2$, all sharing one node which is simultaneously the charge-pump output and the VCO input. This topology is the canonical loop filter for an integer-N CP-PLL and is discussed in detail in both Razavi~\cite{razavi2017analog} and Best~\cite{best2018pll}.
+
+\begin{equation}
+    Z(s) \;=\; \frac{1 + sR_1C_1}{s(C_1+C_2)\!\left(1 + sR_1\dfrac{C_1C_2}{C_1+C_2}\right)}.
+    \label{eq:Zfilter}
+\end{equation}
+
+The numerator zero $\omega_z = 1/(R_1 C_1)$ provides the phase margin necessary for stability; the high-frequency pole introduced by $C_2$ attenuates charge-pump switching ripple before it reaches the VCO.
+
+The combination of two perfect integrators in the open-loop transfer function---one from $C_1$ in the filter, one from the VCO---together with the third pole introduced by $C_2$ makes the resulting feedback loop a \emph{Type-II, 3rd-order} PLL in the standard nomenclature~\cite{razavi2017analog,best2018pll}. The two integrators force zero steady-state phase error, while the additional high-frequency pole rolls off the reference-frequency ripple before it reaches the VCO.
+
+\subsection{Design Equations}
+
+Combining Eqs.~(\ref{eq:openloop}) and (\ref{eq:Zfilter}) with the standard second-order form yields the natural frequency and damping factor:
+
+\begin{align}
+    \omega_n &= \sqrt{\frac{I_p K_{\text{VCO}}}{2\pi M C_1}}, \label{eq:wn}\\
+    \zeta    &= \frac{R_1}{2}\sqrt{\frac{I_p K_{\text{VCO}} C_1}{2\pi M}}, \label{eq:zeta}
+\end{align}
+where $M\!=\!N$ is the divider modulus. Inverting these expressions
+gives the design recipe used throughout this work:
+
+\begin{align}
+    \omega_n &= \frac{2\pi f_{\text{ref}}}{21},
+    \qquad \omega_u = 2.1\,\omega_n = \frac{\omega_{\text{REF}}}{10}, \label{eq:wn_rule}\\
+    C_1 &= \frac{I_p\,K_{\text{VCO}}}{2\pi\,\omega_n^{2}\,N}, \label{eq:C1}\\
+    R_1 &= 2\zeta\sqrt{\frac{2\pi N}{I_p\,K_{\text{VCO}}\,C_1}}, \label{eq:R1}\\
+    C_2 &= C_1/10. \label{eq:C2}
+\end{align}
+
+Equation~(\ref{eq:wn_rule}) is the empirical rule of choosing the loop bandwidth one decade below the reference frequency to remain inside the small-signal validity of the linear model and to suppress reference spurs adequately. The specific factor of $21$ used here follows the design-rule recommendation tabulated in Banerjee~\cite{banerjee2006pll} and presented in the supplementary video lecture series~\cite{pll_tutorial_youtube} that this work also drew on for the step-by-step component-value walk-through. A damping factor $\zeta\!=\!1$ is chosen to give a well-damped response without sacrificing settling speed.
+
+\subsection{Target Specifications}
+
+The target operating point of the PLL is summarized in Table~\ref{tab:specs}. The output frequency $f_{\text{out}}$ is chosen to land near the centre of the VCO tuning range so that process--voltage--temperature variations can be absorbed on both sides of the lock point.
+
+\begin{table}[h]
+\centering
+\caption{Target PLL specifications.}
+\label{tab:specs}
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Output frequency $f_{\text{out}}$ & 4.8\,GHz \\
+Reference frequency $f_{\text{ref}}$  & 100\,MHz \\
+Divider modulus $N$ & 48 \\
+Charge-pump current $I_p$ & 100\,$\mu$A \\
+Damping factor $\zeta$ & 1 \\
+Supply voltage $V_{DD}$ & 1.1\,V \\
+Process / library & gpdk045, gsclib045 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The corresponding numerical loop-filter values, derived block characterization, and closed-loop verification results are presented in Section~\ref{sec:blocks} and Section~\ref{sec:results}.

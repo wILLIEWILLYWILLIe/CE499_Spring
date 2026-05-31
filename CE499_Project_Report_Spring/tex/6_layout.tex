@@ -1,0 +1,19 @@
+\section{PFD Layout} \label{sec:layout}
+
+Among the five sub-blocks, the phase-frequency detector is the only purely digital one: it consists exclusively of \texttt{gsclib045} standard cells and can therefore be carried through the standard synthesis-to-layout flow. This section documents how that flow was exercised on the PFD as a representative example. The remaining analog blocks (charge pump, loop filter, VCO, divider) require custom layout and parasitic extraction that are outside the scope of this report.
+
+\subsection{Synthesis Recap}
+
+The Genus synthesis flow described in Section~\ref{ssec:pfd} produces a small netlist of \texttt{gsclib045} standard cells: \texttt{INVX1}, \texttt{AND2X1}, \texttt{NOR2X1}, and one \texttt{NAND2XL}. The \texttt{set\_dont\_touch} attributes on the inverter delay chains are preserved into the netlist so that no combinational simplification removes the deliberate rising-edge detector delay.
+
+\subsection{Library Attachment}
+
+Custom analog libraries created in Virtuoso default to the \texttt{cdsDefTechLib} technology, which contains no real layer information for \texttt{gpdk045}. When opening the PFD layout view under this default technology, instances were rendered as empty ``cellTmpl'' X-boxes with no diffusion, polysilicon, or metal layers. The fix is to attach the user library to the \texttt{gpdk045} technology via \texttt{Tools}\,$\rightarrow$\,\texttt{Technology File Manager}\,$\rightarrow$\,\texttt{Attach} in the CIW. After re-attachment the standard-cell layouts display correctly with full diffusion, gate, and metal layers.
+
+\subsection{Layout Generation}
+
+The PFD layout was produced by Layout XL \texttt{Generate from Source}, which places each standard cell instance from the synthesized netlist and stubs the I/O pin labels. Default \texttt{BBox} display mode draws each cell as an opaque bounding box; switching the Display Options \texttt{Instance Drawing Mode} to \texttt{Full} exposes the internal poly and diffusion of every cell and confirms that the standard cells are sourced from the correct technology.
+
+A small number of \texttt{BND-2005} ``unbound instance'' warnings appeared on the first generation pass; these were stale placeholders from a previous failed run. They were cleared by selecting all in the layout view (\texttt{Ctrl+A}\,$\rightarrow$\,\texttt{Del}) and re-running \texttt{Connectivity}\,$\rightarrow$\,\texttt{Generate}\,$\rightarrow$\,\texttt{All from Source}, after which every instance was bound to a netlist master.
+
+The final PFD layout consists of the synthesized cells placed in a single row, with power and signal pins routed in the lower metal layers. Detailed DRC and LVS verification at full chip integration level is deferred to future work, but the per-cell layouts are themselves DRC-clean as shipped by the \texttt{gsclib045} library.

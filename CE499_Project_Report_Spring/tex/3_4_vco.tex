@@ -1,0 +1,22 @@
+\subsection{Voltage-Controlled Oscillator (VCO)} \label{ssec:vco}
+
+The VCO is the most sensitive analog block of the loop: its small tuning gain $K_{\text{VCO}}$ enters every loop-filter equation (\ref{eq:C1})--(\ref{eq:R1}) linearly, while its centre frequency must comfortably enclose the target $f_{\text{out}}\!=\!4.8$\,GHz under PVT variation.
+
+\subsubsection{Topology}
+
+A current-starved five-stage ring oscillator was selected; its full schematic is shown in Fig.~\ref{fig:vco_schematic}. It instantiates five single-ended inverter stages whose pull-up and pull-down currents are mirrored from a common reference set by the input control voltage $v_c$. The voltage-to-current converter is a source-degenerated NMOS pair (\texttt{NM11},\,$R_2$). Its small-signal transconductance sets how strongly $v_c$ modulates the ring current:
+
+\begin{equation}
+    I_{\text{bias}} \;\approx\;
+    \frac{v_c - V_{\text{th},n}}{R_2}.
+    \label{eq:Ibias}
+\end{equation}
+
+The ring frequency scales approximately as $f_{\text{osc}}\!\propto\!I_{\text{bias}}/C_{\text{stage}}$, so the two design knobs available to centre the output frequency are $R_2$ (sets the slope of $f_{\text{osc}}$ versus $v_c$) and the size of the current-mirror PMOS/NMOS transistors (sets the absolute current and thus the centre frequency). The standalone VCO is not characterized in isolation because its operating frequency depends strongly on the capacitive load presented at its output; the meaningful characterization is the one performed under the actual loading of the buffer and divider, deferred to Section~\ref{ssec:vco_div_tb}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{Fig/vco_schematic.png}
+\caption{Current-starved 5-stage ring VCO. The bottom-left V-to-I converter (\texttt{NM11} with source-degenerating $R_2$) generates a control-voltage-dependent bias current. PMOS and NMOS current mirrors propagate that current to each ring stage, where it limits the slew rate of the inverter cascade and therefore the oscillation frequency.}
+\label{fig:vco_schematic}
+\end{figure}

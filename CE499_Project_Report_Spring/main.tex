@@ -5,6 +5,7 @@
 \usepackage{fixltx2e}
 \usepackage{xcolor}
 \usepackage{amsmath}
+\usepackage{amssymb}
 \usepackage[encapsulated]{CJK}
 \usepackage{hyperref}
 \usepackage{booktabs}
@@ -15,9 +16,8 @@
 
 \begin{document}
 
-\title{4-Layer Neural Processing Unit 
-ASIC Design\\
-\large Logic Synthesis to Physical Routing on Nangate 45nm}
+\title{A 4.8\,GHz Charge-Pump Phase-Locked Loop in 45\,nm CMOS\\
+\large Block-Level Design and Closed-Loop Verification}
 
 \author{
 Willie Liao\\
@@ -26,11 +26,27 @@ Supervisor: Prof.~Jie~Gu\\
 Department of Electrical and Computer Engineering, Northwestern University
 }
 
-\markboth{Northwestern University --- CE499 Project Report, Winter 2026}{}
+\markboth{Northwestern University --- CE499 Project Report, Spring 2026}{}
 
 \IEEEtitleabstractindextext{
 \begin{abstract}
-This report presents the complete ASIC implementation flow of a hardware-efficient 4-layer neural processing unit (NPU) in the Nangate 45\,nm technology. The design was synthesized, placed, clock-tree optimized, and routed to a DRC-clean layout while maintaining functional correctness on the MNIST workload. Key architectural trade-offs, including wide datapath accumulation, simplified ReLU-based activation, and congestion-aware physical design decisions, are discussed. The final implementation achieves a maximum operating frequency of approximately 113.8\,MHz with a total power consumption of 69.27\,mW.
+This report presents the block-level design and closed-loop
+verification of a charge-pump phase-locked loop (CP-PLL) implemented
+in the Cadence \texttt{gpdk045} 45\,nm process together with the
+\texttt{gsclib045} standard-cell library. The loop multiplies a
+100\,MHz reference clock by a divide-by-48 feedback to generate a
+4.8\,GHz output at a 1.1\,V supply. Each constituent block is
+designed and characterized individually: a NOR-based phase-frequency
+detector, a current-mirror charge pump biased through a non-salicide
+poly resistor, a passive lead-lag loop filter
+($R_1\!=\!125$\,k$\Omega$, $C_1\!=\!0.53$\,pF, $C_2\!=\!0.053$\,pF), a
+five-stage current-starved voltage-controlled oscillator with
+$K_{\text{VCO}}\!\approx\!230$\,MHz/V at the lock point, and a
+$\div48$ true-single-phase-clock divider. The full closed-loop
+schematic acquires and locks at 4.8\,GHz / 100\,MHz with a measured
+lock time of approximately 3\,$\mu$s. Design trade-offs, tuning
+iterations, and a measurement pitfall in evaluating locked frequency
+are documented to support reproducibility.
 \end{abstract}
 }
 
@@ -39,16 +55,14 @@ This report presents the complete ASIC implementation flow of a hardware-efficie
 \IEEEpeerreviewmaketitle
 
 \input{tex/1_intro}
-\input{tex/2_architecture}
-\input{tex/3_verification}
-\input{tex/4_synthesis}
-\input{tex/5_physical_design}
-\input{tex/6_comparison}
+\input{tex/2_theory}
+\input{tex/3_blocks}
+\input{tex/4_integration}
+\input{tex/5_results}
+\input{tex/6_layout}
 \input{tex/7_conclusion}
 
 \bibliographystyle{IEEEtran}
 \bibliography{bib}
 
 \end{document}
-
- 

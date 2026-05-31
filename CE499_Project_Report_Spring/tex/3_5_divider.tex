@@ -1,0 +1,35 @@
+\subsection{Feedback Divider ($\div48$)} \label{ssec:div}
+
+The feedback divider closes the loop by reducing the 4.8\,GHz VCO output to 100\,MHz before it reaches the PFD. At these frequencies the choice of flip-flop topology becomes a critical performance consideration: a conventional static master--slave DFF built from standard cells consumes excessive power and may not meet setup--hold timing at multi-GHz toggle rates.
+
+\subsubsection{TSPC D-Flip-Flop}
+
+The True Single-Phase-Clock (TSPC) flip-flop, originally proposed by Yuan and Svensson~\cite{yuan1989tspc}, is used here as the divider building block. The eleven-transistor TSPC DFF (five PMOS, six NMOS) requires only a single clock phase---no complementary \texttt{clk\_n} signal and no clock buffer pair---which both halves the clock-distribution overhead and removes a source of skew. At the cost of being a dynamic structure (sensitive to clock duty cycle and noise) it readily achieves multi-GHz operation in 45\,nm CMOS.
+
+Each TSPC stage in the divider is sized with $W\!=\!2\,\mu$m and $L\!=\!180$\,nm transistors. The relatively large channel length is deliberate: at the GHz toggle rate the gate delay is dominated by the parasitic capacitance rather than $L$, while the longer channel suppresses leakage and improves matching across the seven cascaded stages. The transistor-level schematic of a single TSPC flip-flop is shown in Fig.~\ref{fig:tspc}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{Fig/TSPC_schematic.png}
+\caption{Eleven-transistor TSPC D-flip-flop used as the divider building block: three cascaded clocked inverter stages, each gated by the single \texttt{clk} signal so that no complementary \texttt{clk\_n} or clock-buffer pair is required. Outputs \texttt{Q} and \texttt{Qbar} are provided for both polarities.}
+\label{fig:tspc}
+\end{figure}
+
+\subsubsection{Divide-by-48 Architecture}
+
+A divide-by-48 ratio decomposes naturally as $48\!=\!16\!\times\!3$ or $48\!=\!2\!\times\!24$, so a cascade of binary stages with a single ``divide-by-3'' element is the most compact realization. The implementation uses seven TSPC flip-flops together with an \texttt{AND} gate that detects the terminal count and forces a synchronous reset of the chain on the 48th input edge. The leading flip-flop is wired as a $\div\!2$ via $\overline{Q}\!\rightarrow\!D$ self-feedback, which guarantees a 50\,\% duty-cycle on its output before the count-and-reset chain takes over. The top-level divider schematic is shown in Fig.~\ref{fig:div_top}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{Fig/Div_schematic.png}
+\caption{Divide-by-48 implementation. The first stage is a self-feedback $\div\!2$ (\texttt{DIV\_CLK} on the left); the subsequent six TSPC flip-flops form the count-and-reset chain, with an \texttt{AND} gate detecting the terminal count and clearing the chain on the 48th input edge. \texttt{DIV\_OUT} on the right is the divided-down output that feeds back to the PFD.}
+\label{fig:div_top}
+\end{figure*}
+
+\subsubsection{Output Buffer Between VCO and Divider}
+
+The first TSPC stage of the divider presents an appreciable gate-capacitance load to the VCO output, so a single-inverter isolating buffer is inserted between them. The choice of buffer drive strength interacts strongly with the VCO V-to-I bias network and therefore could not be sized in isolation; the joint tuning of buffer cell and $R_2$ that fixed the loop's effective $K_{\text{VCO}}$ is described in detail in the open-loop integration testbench of Section~\ref{ssec:vco_div_tb}.
+
+\subsubsection{Verification Status}
+
+Static functional simulation of the divider chain (clocked deterministically from an ideal sinusoidal or square-wave source) confirms a 48:1 ratio. Full cycle-accurate verification of the divider in the closed-loop simulation context---i.e., demonstrating that the divider output is exactly $f_{\text{ref}}\!=\!100$\,MHz when the loop is locked---is presented in Section~\ref{sec:results}.

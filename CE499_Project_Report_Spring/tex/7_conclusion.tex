@@ -1,17 +1,36 @@
-\section{Conclusion and Future Work}
-\label{sec:conclusion}
-This project guided a 4-layer deep neural network from a high-level Python model to a fully verified GDSII layout in the Nangate 45\,nm process. By adopting 64-bit datapaths, replacing sigmoid with ReLU, and leveraging constant propagation during logic synthesis, the final design achieved an estimated operating frequency of 127.8\,MHz with a total power consumption of 68.34\,mW. In addition, the routing congestion associated with the dense MLP structure was addressed through floorplan utilization control and routing-layer optimization, resulting in a final layout with zero DRC violations.
+\section{Conclusion and Future Work} \label{sec:conclusion}
 
-In conclusion, while GPUs are widely used because of their flexibility, they are not always ideal for edge deployment due to memory bandwidth demands and instruction overhead. In contrast, this work adopts a hardwired spatial-computing architecture specialized for a fixed network and workload. Although this approach reduces programmability, it simplifies execution and lowers memory movement. The result is a complete ASIC implementation that demonstrates the trade-off between flexibility and efficiency for MNIST inference.
+This report has presented the block-level design and closed-loop verification of a charge-pump PLL in the Cadence \texttt{gpdk045} 45\,nm process, multiplying a 100\,MHz reference by 48 to produce a 4.800\,GHz output. The loop comprises a NOR-based PFD, a current-mirror charge pump biased through a non-silicided poly resistor, a passive lead--lag loop filter, a five-stage current-starved ring VCO, and a TSPC $\div48$ divider. Loop-filter component values were derived from the linearized Gardner--Hanumolu model using $K_{\text{VCO}}\!\approx\!230$\,MHz/V at the design lock point, and the closed-loop schematic acquires and holds lock in approximately $3\,\mu$s with a steady-state $v_c$ of $0.42$\,V that matches the open-loop sweep.
 
-For future work, the parameterized SystemVerilog framework developed in this project can be extended beyond a fixed 4-layer NPU into a more general neural network accelerator. A key next step is to redesign the memory architecture so that model weights are no longer statically embedded in the datapath, but instead loaded from SRAM through a dedicated memory interface and buffering scheme. This would make the design more scalable and better suited for larger modern models. In addition, detailed Voltus IR-drop analysis should be performed to evaluate power-grid robustness under both parallel MAC activity and memory-access workloads.
+\subsection{Summary of Achievements}
 
+\begin{itemize}
+    \item Closed-loop lock at the target 4.800\,GHz / 100.0\,MHz; the steady-state $v_c$ matches the standalone VCO sweep prediction, providing an independent cross-check.
+    \item All five sub-blocks characterized at the schematic level; the PFD additionally taken through Cadence Genus synthesis and a standard-cell layout in \texttt{gsclib045}.
+    \item Three PFD topologies were compared, exposing the master--slave reset failure mode of the textbook D-FF PFD with the library's \texttt{DFFRHQX1} cell.
+    \item VCO and buffer tuning iterations are documented to make explicit the coupling between buffer drive strength, the V-to-I bias resistor, and the centre frequency at $V_{DD}\!=\!1.1$\,V.
+\end{itemize}
 
+\subsection{Lessons Learned}
 
+\begin{itemize}
+    \item Compute loop-filter values with $K_{\text{VCO}}$ evaluated at the \emph{expected lock point}, not at the peak of $df/dv_c$; the peak value over-estimates loop gain and yields an artificially small $R_1$.
+    \item Ideal \texttt{analogLib} elements (\texttt{idc}, \texttt{vdc}) have no layout view and silently break \texttt{Generate from Source}. Use real PDK cells from initial schematic capture.
+    \item Spectre's \texttt{frequency()} averages the full transient by default and must be windowed (\texttt{frequency(clip(\ldots))}) to report the locked frequency correctly---otherwise a spurious $\sim\!5$\,MHz ``error'' appears.
+\end{itemize}
+
+\subsection{Future Work}
+
+\begin{itemize}
+    \item Complete the analog layout of the charge pump, VCO, loop filter, and divider, followed by parasitic extraction and post-layout closed-loop simulation.
+    \item Extend the VCO tuning range with a switched-capacitor bank for coarse tuning, leaving $v_c$ for fine tuning, to absorb full PVT spread.
+    \item Quantify output jitter and reference-spur level under lock; phase-noise analysis along the lines of Hajimiri and Lee~\cite{hajimiri1998phasenoise} can identify the dominant noise contributor.
+    \item Sweep across process corners (FF, SS, TT) and temperatures to confirm robustness.
+\end{itemize}
 
 \subsection{Source Code Availability}
-% The complete project source code, including all RTL, testbenches, synthesis scripts, and APR scripts, is available for review at the following locations:
+
 \begin{itemize}
-    \item \textbf{Linux Server:}  \texttt{/home/gel8580/NN\_IC\_final\_project}
-    \item \textbf{GitHub:} \\ \url{https://github.com/wILLIEWILLYWILLIe/NN_IC_final_project}
+    \item \textbf{Linux server:} \texttt{/home/gel8580/CE499\_Spring}
+    \item \textbf{GitHub:} \url{https://github.com/wILLIEWILLYWILLIe/CE499_Spring}
 \end{itemize}

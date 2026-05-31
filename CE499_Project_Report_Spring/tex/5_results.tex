@@ -1,0 +1,64 @@
+\section{Closed-Loop Characterization} \label{sec:results}
+
+This section reports the closed-loop simulation results. The primary deliverable of the project is that the loop \emph{locks} at the intended operating point; secondary metrics quantify how fast it gets there and how cleanly it settles.
+
+\subsection{Lock Verification}
+
+Running the full closed-loop transient for $5\,\mu$s with $v_c$ pre-charged to $0.4$\,V (Section~\ref{sec:integration}), the windowed steady-state frequency measurements over $4$--$5\,\mu$s are
+
+\begin{align*}
+    \text{frequency}\bigl(\text{clip}(VT(\text{"/vout"}),\,4\mu,\,5\mu)\bigr) &= 4.800\,\text{GHz}, \\
+    \text{frequency}\bigl(\text{clip}(VT(\text{"/vf"}),\,4\mu,\,5\mu)\bigr) &= 100.0\,\text{MHz}.
+\end{align*}
+
+The divided feedback frequency matches the reference exactly, which is the definition of phase lock in a charge-pump PLL: the integral action of $C_1$ in the loop filter forces zero average phase error in steady state, hence $f_{\text{out}}\!=\!N\!\cdot\!f_{\text{ref}}$ to arbitrary precision~\cite{razavi2017analog,hanumolu2004cppll}.
+
+\subsection{Measurement Pitfall: Averaging Over the Transient}
+
+A practical issue worth highlighting is that Spectre's \texttt{frequency()} function, when called without an explicit time window, averages \emph{the entire transient}---including the acquisition portion before the loop has locked. When the same loop described above is measured with the default \texttt{frequency(VT("/vout"))} over the full $0$--$5\,\mu$s window the reported result is approximately $4.795$\,GHz, not $4.800$\,GHz. This is not a real frequency offset but a measurement artefact: the early portion of the transient, during which the VCO was still slewing from its pre-charged frequency up to the lock point, drags the mean below the steady-state value. The windowed \texttt{clip(\ldots,\,4\mu,\,5\mu)} form removes this bias and is the correct way to report a locked frequency.
+
+A similar artefact affects the divider output ($99.9$\,MHz reported vs.~$100.0$\,MHz true), and presumably any time-averaged jitter or spur metric. All numbers in the remainder of this section use the windowed form.
+
+\subsection{Lock Time and Settling}
+
+Lock time is conventionally defined as the time at which $v_c$ enters a $\pm 2\%$ tube around its steady-state value and never leaves it. From the closed-loop simulation:
+
+\begin{itemize}
+    \item Steady-state $v_c\!\approx\!0.42$\,V, in agreement with
+    the lock-point prediction from the VCO sweep
+    (Section~\ref{ssec:vco})---an important cross-check between the
+    open-loop and closed-loop characterizations.
+    \item $v_c$ overshoots to $\sim\!600$\,mV at $\sim\!2\,\mu$s
+    before falling back to $0.42$\,V, an overshoot of approximately
+    $43\%$. This is larger than the zero overshoot expected from a
+    purely linear $\zeta\!=\!1$ second-order response and is
+    attributable to the non-linear pull-in mechanism described in
+    Section~\ref{sec:integration}.
+    \item $v_c$ enters and stays within the $\pm 2\%$ tube around
+    $0.42$\,V at approximately $t\!\approx\!3\,\mu$s, which is the
+    lock time reported for this design.
+\end{itemize}
+
+\subsection{Steady-State PFD Behaviour}
+
+In steady-state lock, both \texttt{up} and \texttt{dn} should collapse to narrow glitches of nearly equal width---the so-called ``reset glitch'' that briefly fires every reference cycle to keep the PFD out of its dead zone. Visual inspection of the locked waveforms confirms this. The widths are not zero (as would be the case for an idealized PFD) because of the deliberate $\sim\!150$\,ps inverter delay built into the NOR-based PFD (Section~\ref{ssec:pfd}), which sets the minimum reset pulse width.
+
+\subsection{Summary of Results}
+
+\begin{table}[h]
+\centering
+\caption{Closed-loop simulated PLL performance (nominal corner, $V_{DD}\!=\!1.1$\,V).}
+\label{tab:pll_results}
+\begin{tabular}{ll}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Locked output frequency $f_{\text{out}}$ & 4.800\,GHz \\
+Divided feedback frequency $f_{\text{vf}}$ & 100.0\,MHz \\
+Multiplication ratio $N$ & 48 \\
+Steady-state $v_c$        & $\sim\!0.42$\,V \\
+Lock time ($\pm2\%$ on $v_c$) & $\sim\!3\,\mu$s \\
+Acquisition overshoot on $v_c$ & $\sim\!43\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}

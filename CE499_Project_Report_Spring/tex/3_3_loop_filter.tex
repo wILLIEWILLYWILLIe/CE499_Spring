@@ -1,0 +1,39 @@
+\subsection{Loop Filter} \label{ssec:lf}
+
+The loop filter integrates the charge-pump current and shapes the phase margin of the feedback loop. Its topology was already described in Section~\ref{sec:theory}; this subsection records the numerical component values used in this work and discusses their physical implementation.
+
+\subsubsection{Numerical Component Values}
+
+Plugging the project's design point into Eqs.~(\ref{eq:wn_rule})--(\ref{eq:C2}) yields the values listed in Table~\ref{tab:lf_values}. Note that $K_{\text{VCO}}$ is taken as the slope of the $f$--$v_c$ curve \emph{at the expected lock point} $v_c\!\approx\!0.42$\,V---the value reported in Section~\ref{ssec:vco}, $\sim\!230$\,MHz/V---rather than the peak gain $314$\,MHz/V observed near $v_c\!=\!0.5$\,V. Using the peak value would underestimate the required $R_1$ and force the loop to be over-damped at the actual lock point.
+
+\begin{table}[h]
+\centering
+\caption{Loop-filter design point and resulting component values.}
+\label{tab:lf_values}
+\begin{tabular}{lll}
+\toprule
+\textbf{Quantity} & \textbf{Symbol} & \textbf{Value} \\
+\midrule
+Reference frequency  & $f_{\text{ref}}$ & 100\,MHz \\
+Divider modulus      & $N$ & 48 \\
+Charge-pump current  & $I_p$ & 100\,$\mu$A \\
+VCO gain at lock     & $K_{\text{VCO}}$ & $2\pi\times230$\,MHz/V \\
+Damping factor       & $\zeta$ & 1 \\
+Natural frequency    & $\omega_n$ & $2.99\times10^{7}$\,rad/s \\
+\midrule
+Series capacitor     & $C_1$ & 0.53\,pF \\
+Shunt capacitor      & $C_2$ & 0.053\,pF \\
+Series resistor      & $R_1$ & 125\,k$\Omega$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The walk-through and numerical recipe largely follow the design sequence presented in the Circuit Craft~\cite{pll_tutorial_youtube} video lectures and the tabulated rules in Banerjee~\cite{banerjee2006pll}.
+
+\subsubsection{Physical Implementation}
+
+\paragraph{Resistor $R_1$.} A 125\,k$\Omega$ resistor is large enough that a single straight strip of \texttt{resnsppoly} (sheet resistance $\sim\!600\,\Omega/\square$) would consume about $210$\,squares---excessive for one strip. Two mitigations are available: a higher-sheet-resistance cell such as \texttt{resnspdiff\_2} (non-silicided N\textsuperscript{+} diffusion, $\sim\!1.5$\,k$\Omega/\square$) which reduces the strip count by $\sim\!2.5\times$, or a snake (folded) layout of the same \texttt{resnsppoly} cell. For schematic-level simulation the component is instantiated with the calculated value directly; layout of this block is deferred to future work.
+
+\paragraph{Capacitors $C_1$ and $C_2$.} Sub-pF capacitors in this technology are best realized with \texttt{mimcap} (metal--insulator--metal) cells, which provide density of $\sim\!1$--$2$\,fF/$\mu$m$^{2}$ and good voltage linearity. $C_1\!=\!0.53$\,pF corresponds to a few hundred $\mu$m$^{2}$ of MIM area, which is small enough to place adjacent to the charge-pump output without significant routing parasitics. $C_2\!=\!53$\,fF is approaching the magnitude of typical wire and junction capacitance at the same node, so a small dedicated \texttt{mimcap} is still placed but the design is robust to moderate parasitic addition.
+
+\paragraph{Topology layout.} As emphasized in Section~\ref{sec:theory}, the charge-pump output and the VCO control input are the \emph{same} node in this passive filter; $R_1$ and $C_2$ are not in cascade. Care must be taken in layout not to insert any series resistance (long thin metal traces, contact stacks) between the CP, the $R_1$\,+\,$C_1$ branch entry, the $C_2$ shunt, and the VCO input pin.

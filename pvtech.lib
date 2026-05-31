@@ -1,1 +1,2 @@
 DEFINE gpdk045_pvs ./pvs
+DEFINE gpdk045_pvs /vol/eecs391/GPDK045/gpdk045_v_6_0/pvs

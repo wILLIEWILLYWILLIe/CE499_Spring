@@ -1,0 +1,103 @@
+\section{System Integration and Closed-Loop Simulation} \label{sec:integration}
+
+With each of the five sub-blocks individually verified, the next stage assembled them into a closed feedback loop: a 100\,MHz reference and the divider output drive the PFD, and the loop filter sits between the charge-pump output and the VCO control input as a single shared node. The top-level schematic is shown in Fig.~\ref{fig:pll_top}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{Fig/PLL_schematic.png}
+\caption{Top-level closed-loop PLL schematic. The 100\,MHz reference (\texttt{vref}) and the divided feedback (\texttt{vdiv}) drive the PFD; the PFD outputs \texttt{up}/\texttt{dn} steer the charge pump, whose output passes through the lead--lag loop filter to become the VCO control voltage \texttt{vc}; the VCO output \texttt{vout} (4.8\,GHz when locked) closes the loop through the $\div48$ TSPC divider.}
+\label{fig:pll_top}
+\end{figure*}
+
+Two qualitative results from this schematic are shown below; the quantitative testbench setup and metrics follow in the remainder of this section and Section~\ref{sec:results}.
+
+Figure~\ref{fig:pll_result} captures the entire closed-loop transient. The reference \texttt{vref} (yellow, top) and the divided feedback \texttt{vf} (blue) toggle at 100\,MHz throughout. The PFD outputs \texttt{up} (white) and \texttt{dn} (red) start out wide during the initial pull-in but narrow as the loop converges. The control voltage \texttt{vc} (green) traces the classic Type-II PLL response: it ramps upward during the non-linear frequency pull-in, overshoots its final value, and rings down to a steady level. The VCO output \texttt{vout} (magenta) is the 4.8\,GHz high-frequency signal at the bottom. The scalar-output panel on the right confirms that the windowed locked frequency is 4.800\,GHz (the methodology behind this measurement is explained in Section~\ref{sec:results}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{Fig/PLL_result.png}
+\caption{Full closed-loop transient of the PLL. From top to bottom: \texttt{vref} (100\,MHz reference), \texttt{vf} (divided feedback), \texttt{up} and \texttt{dn} (PFD pulse outputs), \texttt{vc} (loop-filter / VCO control voltage, exhibiting the Type-II overshoot--ringdown signature), and \texttt{vout} (4.8\,GHz VCO output). The scalar outputs in the side panel report the windowed locked frequency.}
+\label{fig:pll_result}
+\end{figure}
+
+Figure~\ref{fig:pll_glitch} zooms into the locked steady state around $t\!\approx\!3.07\,\mu$s, where the long-time behaviour of the previous figure is replaced by cycle-by-cycle detail. In each reference period \texttt{up} and \texttt{dn} both fire as narrow pulses of comparable width---the so-called ``reset glitch'' that the PFD must produce in every cycle in order to stay out of its dead zone (see Section~\ref{ssec:pfd}). The markers indicate measured widths of approximately 158\,ps for \texttt{up} and 123\,ps for \texttt{dn}, set by the deliberate 3-inverter delay built into the NOR-based PFD. The control voltage \texttt{vc} sits at the lock value with only a small ripple, and the charge-pump currents \texttt{I1/PM1/D} (source) and \texttt{I1/NM0/D} (sink) appear as matching, brief packets that almost exactly cancel one another---i.e., the net average current injected into the loop filter is approximately zero in steady state, which is the definition of phase lock.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{Fig/PLL_static_glitch_updn.png}
+\caption{Zoom into the locked steady state at $t\!\approx\!3.07\,\mu$s. In each reference cycle the PFD asserts brief, comparably-sized \texttt{up} and \texttt{dn} ``reset glitches'' (markers M1--M4 measure widths of $\approx\!158$\,ps and $\approx\!123$\,ps respectively, set by the inverter delay chain inside the PFD); \texttt{vc} sits at its lock value with only millivolt-scale ripple; and the charge-pump current pulses \texttt{I1/PM1/D} and \texttt{I1/NM0/D} are matched, brief, and net-zero on average.}
+\label{fig:pll_glitch}
+\end{figure}
+
+Figure~\ref{fig:vout_zoom} resolves the same locked steady state on the much shorter time scale of an individual VCO cycle. The output \texttt{vout} oscillates near rail-to-rail with a period of approximately 208\,ps, corresponding to the locked frequency of 4.8\,GHz. The slightly asymmetric edge shape---faster rise than fall, or vice-versa---is the expected signature of a single-ended current-starved ring oscillator, where the pull-up and pull-down currents through the starvation devices set independent slew rates.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{Fig/vout.png}
+\caption{Zoom into the VCO output \texttt{vout} at $t\!\approx\!3.79\,\mu$s, well after the loop has locked. The waveform oscillates close to rail-to-rail at the locked frequency of 4.8\,GHz (period $\approx\!208$\,ps); the markers M1 and M2 indicate two cycle reference points used to read the period off the cursor.}
+\label{fig:vout_zoom}
+\end{figure}
+
+\subsection{Testbench Topology}
+
+The top-level testbench instantiates the PFD, charge pump, loop filter, VCO, output buffer, and divider in their final sizings and adds the following peripherals required to make the loop simulatable in Spectre:
+
+\begin{itemize}
+    \item ideal $V_{DD}\!=\!1.1$\,V and $V_{SS}\!=\!0$\,V supplies on
+    the global nets;
+    \item a 100\,MHz reference clock;
+    \item a small probe capacitor on the VCO output node to
+    provide a stable load when waveform-saving in the simulator;
+    \item explicit Spectre \texttt{ic} (initial condition)
+    statements on the loop-filter capacitors, as discussed below.
+\end{itemize}
+
+\subsection{Initial-Condition Strategy}
+
+A charge-pump PLL acquires from arbitrary initial conditions in principle, but in practice the acquisition time can be many microseconds when $v_c$ starts at $0$\,V and the VCO is therefore running at the slow extreme of its tuning range. Each microsecond of transient simulation in Spectre with the full transistor-level divider generates hundreds of megabytes of waveform data and multiple minutes of CPU time, so blindly running long transients is expensive.
+
+Two complementary techniques were used to accelerate acquisition:
+
+\begin{enumerate}
+    \item \textbf{Pre-charged loop filter.}
+    An \texttt{ic} statement was applied to the $C_1$--$C_2$ node
+    pre-loading $v_c$ to $0.4$\,V---just below the steady-state lock
+    voltage of $\sim\!0.42$\,V predicted in Section~\ref{ssec:vco}.
+    From this starting point the loop only has to fine-tune by a few
+    tens of millivolts to acquire, eliminating the slow initial
+    frequency pull-in.
+    \item \textbf{Windowed measurement.}
+    Spectre's \texttt{frequency()} measurement function defaults to
+    averaging over the entire transient. To isolate the locked
+    behaviour from the acquisition transient, every steady-state
+    measurement reported in Section~\ref{sec:results} is taken with
+    \texttt{frequency(clip(VT("/vout") 4u 5u))} or equivalent,
+    restricting the analysis window to the final microsecond of the
+    simulation.
+\end{enumerate}
+
+\subsection{Acquisition Behaviour}
+
+When the loop is started with $v_c$ at exactly zero (no initial-condition shortcut), the observed acquisition divides cleanly into two regimes:
+
+\begin{itemize}
+    \item \textbf{Frequency pull-in (first $\sim\!2.5\,\mu$s).}
+    The PFD operates as a frequency detector: \texttt{up} pulses
+    dominate \texttt{dn}, the charge pump delivers a net positive
+    average current, and $v_c$ ramps almost linearly upward. This
+    regime is intrinsically non-linear---the small-signal model of
+    Section~\ref{sec:theory} does not apply---and no simple closed
+    form for the duration is available.
+    \item \textbf{Phase settling (last $\sim\!130$\,ns).}
+    Once the VCO frequency is within $K_{\text{VCO}}\,\omega_n$ of
+    the target, the linearised second-order model takes over. The
+    envelope decay constant predicted by the model,
+    $1/(\zeta\omega_n) \!\approx\! 33$\,ns, sets the duration of the
+    classical overshoot--ringdown response. With $\zeta\!=\!1$ the
+    theoretical overshoot is zero, but the non-linear pull-in
+    leaves the loop above the target and the linear ringdown that
+    follows is observed in simulation as a $\sim\!43\%$ overshoot of
+    $v_c$ above its final value.
+\end{itemize}
+
+Quantitative numbers and the verifying waveforms are presented in the next section.

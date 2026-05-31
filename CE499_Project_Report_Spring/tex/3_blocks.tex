@@ -1,0 +1,10 @@
+\section{Block-Level Design} \label{sec:blocks}
+
+This section walks through the five sub-blocks of the PLL---the phase-frequency detector, charge pump, voltage-controlled oscillator, feedback divider, and loop filter---in the order in which they appear in the loop's signal flow. For each block the function, transistor- or gate-level topology, sizing decisions, and any iteration performed to reach the final implementation are described. The loop filter is presented last because its component values are derived from the loaded VCO characterization in Section~\ref{ssec:vco_div_tb}, which itself requires the divider to be in place.
+
+\input{tex/3_1_pfd}
+\input{tex/3_2_charge_pump}
+\input{tex/3_4_vco}
+\input{tex/3_5_divider}
+\input{tex/3_6_vco_div_tb}
+\input{tex/3_3_loop_filter}
